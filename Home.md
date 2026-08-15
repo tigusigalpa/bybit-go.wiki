@@ -4,9 +4,9 @@ Welcome to the documentation for **bybit-go**, a Go client for the [Bybit V5 API
 
 | Page | What it covers |
 |---|---|
-| [Getting Started](Getting-Started.md) | Installation, configuration, regions, and your first request. |
+| [Getting Started](Getting-Started) | Installation, configuration, regions, and your first request. |
 | [REST API](REST-API.md) | Market data, accounts, orders, positions, and request parameters. |
-| [WebSocket](WebSocket.md) | Public/private streams, topics, callbacks, and reconnecting. |
+| [WebSocket](WebSocket) | Public/private streams, topics, callbacks, and reconnecting. |
 | [Error Handling](Error-Handling.md) | HTTP errors, Bybit `retCode`, and safe response parsing. |
 | [Demo Trading](Demo-Trading.md) | Demo clients, order flow, and demo funds. |
 | [TradFi](TradFi.md) | Forex, metals, stock CFDs, indices, and TradFi helpers. |
