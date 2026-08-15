@@ -1,29 +1,72 @@
-# Welcome to the bybit-go Wiki!
+Welcome to the documentation for **bybit-go**, a Go client for the [Bybit V5 API](https://bybit-exchange.github.io/docs/v5/intro). The package provides a small map-based REST client, WebSocket helpers, demo-trading methods, and TradFi convenience functions.
 
-`bybit-go` is a professional, high-performance Golang SDK for the Bybit V5 API. It is designed for both algorithmic traders and developers who need a reliable, fast, and secure way to interact with the Bybit exchange. This library provides complete coverage of the REST API and real-time data streaming via WebSockets.
+## Start here
 
-This Wiki provides comprehensive documentation to help you get the most out of the `bybit-go` library. Whether you are just getting started or are an experienced trader, you will find the information you need to build powerful trading applications.
+| Page | What it covers |
+|---|---|
+| [Getting Started](Getting-Started.md) | Installation, configuration, regions, and your first request. |
+| [REST API](REST-API.md) | Market data, accounts, orders, positions, and request parameters. |
+| [WebSocket](WebSocket.md) | Public/private streams, topics, callbacks, and reconnecting. |
+| [Error Handling](Error-Handling.md) | HTTP errors, Bybit `retCode`, and safe response parsing. |
+| [Demo Trading](Demo-Trading.md) | Demo clients, order flow, and demo funds. |
+| [TradFi](TradFi.md) | Forex, metals, stock CFDs, indices, and TradFi helpers. |
+| [Development](Development.md) | Examples, local checks, CI, and contributing. |
 
-## Key Features
+## Design at a glance
 
-*   **Complete V5 API Coverage**: Access all REST endpoints for market data, trading, positions, and account management.
-*   **Real-Time WebSocket Streams**: Subscribe to public and private WebSocket channels for live market data and account updates.
-*   **High Performance**: Optimized for low-latency trading and concurrent, goroutine-safe operations.
-*   **Secure Authentication**: Supports both HMAC-SHA256 and RSA-SHA256 signature methods.
-*   **Advanced Trading**: Includes a universal order placement function for spot and derivatives, with support for advanced order types, TP/SL, and leverage.
-*   **Developer-Friendly**: Features a simple and intuitive API, comprehensive examples, and zero external dependencies besides `gorilla/websocket`.
-*   **Production-Ready**: Built with thread safety, smart reconnection logic, and detailed error handling.
+The client exposes direct wrappers around V5 endpoints and returns decoded JSON as `map[string]interface{}`. This keeps the SDK flexible when Bybit adds request fields: supply documented fields in the parameter map without waiting for an SDK model update.
 
-## Navigation
+```go
+response, err := client.GetTickers(map[string]interface{}{
+	"category": "linear",
+	"symbol":   "BTCUSDT",
+})
+```
 
-To get started, please use the navigation links on the right sidebar or the links below:
+The trade-off is that callers should validate response types and inspect Bybit's `retCode`. See [Error Handling](Error-Handling.md) for a safe pattern.
 
-*   **[Installation](https://github.com/tigusigalpa/bybit-go/wiki/Installation)**: Learn how to install the library in your project.
-*   **[Configuration](https://github.com/tigusigalpa/bybit-go/wiki/Configuration)**: Configure the client with your API keys, region, and other settings.
-*   **[Quick Start](https://github.com/tigusigalpa/bybit-go/wiki/Quick-Start)**: A step-by-step guide to making your first API call.
-*   **[REST API](https://github.com/tigusigalpa/bybit-go/wiki/REST-API)**: Detailed documentation for all available REST API methods.
-*   **[WebSocket API](https://github.com/tigusigalpa/bybit-go/wiki/WebSocket-API)**: How to use WebSockets for real-time data streaming.
-*   **[Advanced Usage](https://github.com/tigusigalpa/bybit-go/wiki/Advanced-Usage)**: Explore advanced features like the universal order placement and fee calculation.
-*   **[Examples](https://github.com/tigusigalpa/bybit-go/wiki/Examples)**: A collection of ready-to-run examples.
-*   **[Authentication](https://github.com/tigusigalpa/bybit-go/wiki/Authentication)**: Understand how request signing works.
-*   **[Regional Endpoints](https://github.com/tigusigalpa/bybit-go/wiki/Regional-Endpoints)**: A list of all supported regional API endpoints.
+## Choose the right entry point
+
+| If you want to… | Start with |
+|---|---|
+| Read prices, candles, trades, or order books | [Getting Started](Getting-Started.md), then [REST API](REST-API.md) |
+| Submit, amend, or cancel an order | [REST API](REST-API.md) and [Error Handling](Error-Handling.md) |
+| Build real-time market or account updates | [WebSocket](WebSocket.md) |
+| Validate an integration without production funds | [Demo Trading](Demo-Trading.md) |
+| Work with gold, FX, stock CFDs, or indices | [TradFi](TradFi.md) |
+| Change the SDK or run the project locally | [Development](Development.md) |
+
+## Request lifecycle
+
+```text
+ClientConfig → NewClient → helper method / Request
+                                  ↓
+                    sign request and send HTTP request
+                                  ↓
+                 Go error? ── yes → handle or retry safely
+                                  ↓ no
+                     inspect response retCode and result
+```
+
+The same principle applies to every signed call: a nil Go error only confirms that the HTTP layer completed successfully. It does not by itself confirm that Bybit accepted the requested operation.
+
+## Product categories
+
+Bybit V5 requests frequently require `category`. Common values include `spot`, `linear`, `inverse`, and `option`. The SDK passes categories through without redefining Bybit's product rules. Use the category and symbols described by the current Bybit endpoint documentation and instrument metadata.
+
+## Security baseline
+
+- Store credentials in a secret manager or environment variables.
+- Use a separate, least-privileged key for each application and environment.
+- Start with `Demo: true` and small, bounded order sizes.
+- Do not log signed headers, private keys, full account responses, or WebSocket authentication messages.
+- Pin a tested SDK version in production and review release notes before upgrading.
+
+## Important links
+
+- [Repository README](../README.md)
+- [Examples](../examples/README.md)
+- [Official Bybit V5 API documentation](https://bybit-exchange.github.io/docs/v5/intro)
+- [GitHub repository](https://github.com/tigusigalpa/bybit-go)
+
+> This project is an API client, not trading advice. Test in the demo environment, restrict key permissions, and understand the exchange rules for every product you trade.
