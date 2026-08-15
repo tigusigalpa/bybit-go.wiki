@@ -1,215 +1,126 @@
-# REST API
-
-The `bybit-go` library provides full coverage of the Bybit V5 REST API, allowing you to access market data, manage orders and positions, and interact with your account programmatically. All methods return a `map[string]interface{}` and an `error`.
-
-## Market Data
-
-Access real-time and historical market data for all available symbols and categories.
-
-### Get Server Time
-
-Fetches the current server time from Bybit. This is useful for synchronizing your local clock with the exchange's servers.
+All REST wrappers return `(map[string]interface{}, error)`. The parameter map is serialized as a query string for `GET` or as JSON for non-GET methods. Query keys are sorted before signing so signatures are deterministic.
 
 ```go
-serverTime, err := client.GetServerTime()
-```
-
-### Get Tickers
-
-Retrieves real-time ticker information for a specific symbol or category.
-
-```go
-tickers, err := client.GetTickers(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
+result, err := client.Request("GET", "/v5/market/tickers", map[string]interface{}{
+	"category": "spot",
+	"symbol":   "BTCUSDT",
 })
 ```
 
-### Get Kline
+Prefer the named helpers below for common endpoints. Use `Request` when a V5 endpoint is not wrapped yet.
 
-Fetches historical kline (candlestick) data for a symbol.
+## Request conventions
+
+- `GET` parameters are URL-encoded and included in the signature.
+- Non-GET parameters are JSON-encoded and included in the signature.
+- Pass numbers and booleans only when the target V5 endpoint accepts them. For fields documented as decimal strings, pass strings to avoid unwanted precision changes.
+- Use explicit `category`, `symbol`, and account parameters rather than relying on assumptions about a default account mode.
+
+The SDK does not validate every exchange-specific parameter. The Bybit API remains authoritative for field names, bounds, account modes, and product availability.
+
+## Market data
+
+| Method | V5 path |
+|---|---|
+| `GetServerTime()` | `/v5/market/time` |
+| `GetTickers(params)` | `/v5/market/tickers` |
+| `GetKline(params)` | `/v5/market/kline` |
+| `GetOrderbook(params)` | `/v5/market/orderbook` |
+| `GetRPIOrderbook(params)` | `/v5/market/rpi-orderbook` |
+| `GetOpenInterest(params)` | `/v5/market/open-interest` |
+| `GetRecentTrades(params)` | `/v5/market/recent-trade` |
+| `GetFundingRateHistory(params)` | `/v5/market/funding/history` |
+| `GetHistoricalVolatility(params)` | `/v5/market/historical-volatility` |
+| `GetInsurance(params)` | `/v5/market/insurance` |
+| `GetRiskLimit(params)` | `/v5/market/risk-limit` |
 
 ```go
-klines, err := client.GetKline(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-    "interval": "1",  // 1-minute interval
-    "limit":    200,
+book, err := client.GetOrderbook(map[string]interface{}{
+	"category": "spot",
+	"symbol":   "BTCUSDT",
+	"limit":    50,
 })
 ```
 
-### Get Orderbook
+## Orders
 
-Retrieves the order book for a given symbol.
-
-```go
-orderbook, err := client.GetOrderbook(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-    "limit":    50,
-})
-```
-
-### Get Recent Trades
-
-Fetches the most recent public trades for a symbol.
-
-```go
-recentTrades, err := client.GetRecentTrades(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-    "limit":    50,
-})
-```
-
-## Order Management
-
-Create, amend, and cancel orders, as well as retrieve order history.
-
-### Create Order
-
-Places a new order on the exchange.
+| Method | V5 path |
+|---|---|
+| `CreateOrder(params)` | `/v5/order/create` |
+| `GetOpenOrders(params)` | `/v5/order/realtime` |
+| `CancelOrder(params)` | `/v5/order/cancel` |
+| `AmendOrder(params)` | `/v5/order/amend` |
+| `CancelAllOrders(params)` | `/v5/order/cancel-all` |
+| `GetHistoryOrders(params)` | `/v5/order/history` |
 
 ```go
 order, err := client.CreateOrder(map[string]interface{}{
-    "category":    "linear",
-    "symbol":      "BTCUSDT",
-    "side":        "Buy",
-    "orderType":   "Limit",
-    "qty":         "0.01",
-    "price":       "30000",
-    "timeInForce": "GTC",
+	"category":    "linear",
+	"symbol":      "BTCUSDT",
+	"side":        "Buy",
+	"orderType":   "Limit",
+	"qty":         "0.001",
+	"price":       "30000",
+	"timeInForce": "GTC",
 })
 ```
 
-### Get Open Orders
+The exchange determines which fields are required and valid for a category, account type, product, and order type. Always follow the current [Create Order reference](https://bybit-exchange.github.io/docs/v5/order/create-order).
 
-Retrieves all open orders for a given symbol or category.
+### Cancel and amend flow
 
 ```go
-openOrders, err := client.GetOpenOrders(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
+amended, err := client.AmendOrder(map[string]interface{}{
+	"category": "linear",
+	"symbol":   "BTCUSDT",
+	"orderId":  "your-order-id",
+	"price":    "30100",
+})
+
+cancelled, err := client.CancelOrder(map[string]interface{}{
+	"category": "linear",
+	"symbol":   "BTCUSDT",
+	"orderId":  "your-order-id",
 })
 ```
 
-### Amend Order
+Check `retCode` after each operation. A cancellation request being accepted does not make a local cache current; reconcile it with an order query or an authenticated WebSocket order update.
 
-Modifies an existing open order.
+## Account and positions
 
-```go
-amendedOrder, err := client.AmendOrder(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-    "orderId":  "your_order_id",
-    "qty":      "0.02",
-    "price":    "31000",
-})
-```
+Common account helpers include `GetWalletBalance`, `GetTransferableAmount`, `GetTransactionLog`, `GetAccountInfo`, and `GetAccountInstrumentsInfo`.
 
-### Cancel Order
-
-Cancels a single open order.
-
-```go
-cancelledOrder, err := client.CancelOrder(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-    "orderId":  "your_order_id",
-})
-```
-
-### Cancel All Orders
-
-Cancels all open orders for a given symbol or category.
-
-```go
-cancelledOrders, err := client.CancelAllOrders(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-})
-```
-
-### Get Order History
-
-Retrieves the history of your orders.
-
-```go
-orderHistory, err := client.GetHistoryOrders(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
-    "limit":    50,
-})
-```
-
-## Position Management
-
-Manage your trading positions, including leverage, TP/SL, and margin.
-
-### Get Positions
-
-Retrieves your current open positions.
+Position helpers include `GetPositions`, `SwitchPositionMode`, `SetTradingStop`, `SetLeverage`, `SetAutoAddMargin`, `AddOrReduceMargin`, `GetClosedPnL`, and `MovePosition`.
 
 ```go
 positions, err := client.GetPositions(map[string]interface{}{
-    "category": "linear",
-    "symbol":   "BTCUSDT",
+	"category": "linear",
+	"symbol":   "BTCUSDT",
+})
+
+wallet, err := client.GetWalletBalance(map[string]interface{}{
+	"accountType": "UNIFIED",
 })
 ```
 
-### Set Leverage
+`SetLeverage(category, symbol, leverage, side)` validates that leverage is positive. Pass `nil` as `side` to set both buy and sell leverage, or a pointer to `"Buy"` / `"Sell"` to set one side.
 
-Sets the leverage for a symbol.
+## Pagination and time ranges
 
-```go
-err := client.SetLeverage("linear", "BTCUSDT", 10.0, nil)
-```
+Some V5 list endpoints accept pagination cursors, `limit`, or time-range parameters. These fields are passed through untouched by the client. Preserve and pass the response cursor supplied by Bybit until the result set is exhausted; do not invent or reuse cursors across unrelated query shapes.
 
-### Set Trading Stop (TP/SL)
+For historical data, use UTC timestamps and follow each endpoint's allowed range and maximum page size. Keep ingestion checkpoints in your own durable store rather than inferring them from the most recent in-memory response.
 
-Sets a take-profit and/or stop-loss for a position.
+## Working with decoded data
 
-```go
-err := client.SetTradingStop(map[string]interface{}{
-    "category":    "linear",
-    "symbol":      "BTCUSDT",
-    "positionIdx": 0,
-    "takeProfit":  "35000",
-    "stopLoss":    "28000",
-})
-```
-
-## Account & Wallet
-
-Access your account information, wallet balances, and transaction history.
-
-### Get Wallet Balance
-
-Retrieves the balance of your wallet for a specific account type and coin.
+JSON objects become `map[string]interface{}`, arrays become `[]interface{}`, and JSON numbers become `float64`. Check each assertion before using it in production code.
 
 ```go
-balance, err := client.GetWalletBalance(map[string]interface{}{
-    "accountType": "UNIFIED",
-    "coin":        "USDT",
-})
+result, ok := order["result"].(map[string]interface{})
+if !ok {
+	return fmt.Errorf("unexpected result payload")
+}
+orderID, _ := result["orderId"].(string)
 ```
 
-### Get Transaction Log
-
-Fetches your transaction history.
-
-```go
-transactions, err := client.GetTransactionLog(map[string]interface{}{
-    "accountType": "UNIFIED",
-    "category":    "linear",
-    "limit":       50,
-})
-```
-
-### Get Account Info
-
-Retrieves general information about your account.
-
-```go
-accountInfo, err := client.GetAccountInfo()
-```
+See [Error Handling](Error-Handling.md) for complete response checks.
