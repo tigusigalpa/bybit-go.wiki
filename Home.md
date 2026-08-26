@@ -29,12 +29,12 @@ The trade-off is that callers should validate response types and inspect Bybit's
 
 | If you want to… | Start with |
 |---|---|
-| Read prices, candles, trades, or order books | [Getting Started](Getting-Started.md), then [REST API](REST-API.md) |
-| Submit, amend, or cancel an order | [REST API](REST-API.md) and [Error Handling](Error-Handling.md) |
-| Build real-time market or account updates | [WebSocket](WebSocket.md) |
-| Validate an integration without production funds | [Demo Trading](Demo-Trading.md) |
-| Work with gold, FX, stock CFDs, or indices | [TradFi](TradFi.md) |
-| Change the SDK or run the project locally | [Development](Development.md) |
+| Read prices, candles, trades, or order books | [Getting Started](Getting-Started), then [REST API](REST-API.md) |
+| Submit, amend, or cancel an order | [REST API](REST-API.md) and [Error Handling](Error-Handling) |
+| Build real-time market or account updates | [WebSocket](WebSocket) |
+| Validate an integration without production funds | [Demo Trading](Demo-Trading) |
+| Work with gold, FX, stock CFDs, or indices | [TradFi](TradFi) |
+| Change the SDK or run the project locally | [Development](Development) |
 
 ## Request lifecycle
 
